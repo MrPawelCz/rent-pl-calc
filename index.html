@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RentPL Calc — Kalkulator opłacalności mieszkania na wynajem (Polska)</title>
+<meta name="description" content="Kalkulator rentowności inwestycji w mieszkanie pod wynajem w Polsce: PCC, notariusz, kredyt, ryczałt 8.5/12.5%, yield, ROE, cashflow." />
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #1a2129;
+    --panel-2: #232c36;
+    --border: #2d3947;
+    --text: #e6edf3;
+    --muted: #8b98a5;
+    --accent: #4ade80;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --good: #4ade80;
+    --blue: #60a5fa;
+    --red-pl: #dc143c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .container { max-width: 1400px; margin: 0 auto; padding: 24px; }
+  h1 {
+    font-size: 1.6rem; margin: 0 0 4px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  h1 .badge {
+    font-size: 0.7rem; background: var(--red-pl); color: #fff;
+    padding: 3px 8px; border-radius: 6px; font-weight: 700;
+  }
+  .subtitle { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px 20px;
+  }
+  .panel h2 {
+    font-size: 1.05rem; margin: 0 0 14px; color: var(--blue);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel h2 .step {
+    background: var(--blue); color: #051428;
+    width: 22px; height: 22px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 50%; font-size: 0.8rem; font-weight: 700;
+  }
+  .panel h3 {
+    font-size: 0.85rem; color: var(--muted); margin: 14px 0 6px;
+    text-transform: uppercase; letter-spacing: 0.6px;
+  }
+
+  .row {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--border);
+  }
+  .row:last-child { border-bottom: none; }
+  .row label { font-size: 0.92rem; color: var(--text); flex: 1; }
+  .row .hint { display: block; font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+  input[type="number"], input[type="text"], select {
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 10px; width: 130px; font-size: 0.95rem;
+    font-family: inherit; text-align: right;
+  }
+  select { text-align: left; padding-right: 6px; }
+  input:focus, select:focus { outline: none; border-color: var(--blue); }
+  input[readonly] { background: #0d1117; color: var(--muted); cursor: not-allowed; }
+  .input-wrap { position: relative; display: inline-flex; align-items: center; }
+  .unit { color: var(--muted); font-size: 0.85rem; margin-left: 6px; width: 30px; }
+
+  .results-panel { background: linear-gradient(135deg, #1a2129 0%, #1f2a35 100%); }
+  .result-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+  }
+  .result-row:last-child { border-bottom: none; }
+  .result-row .lbl { color: var(--muted); font-size: 0.9rem; }
+  .result-row .val { font-weight: 600; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+  .result-row.big .val { font-size: 1.3rem; color: var(--accent); }
+  .result-row.warn .val { color: var(--warn); }
+  .result-row.bad .val { color: var(--bad); }
+  .result-row.good .val { color: var(--good); }
+
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+    margin-top: 16px;
+  }
+  .kpi-grid-5 { grid-template-columns: repeat(5, 1fr); }
+  @media (max-width: 1100px) { .kpi-grid-5 { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 700px) { .kpi-grid, .kpi-grid-5 { grid-template-columns: 1fr 1fr; } }
+  .kpi {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; text-align: center;
+  }
+  .kpi .kpi-label {
+    color: var(--muted); font-size: 0.78rem;
+    text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;
+  }
+  .kpi .kpi-value { font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .kpi.good .kpi-value { color: var(--good); }
+  .kpi.warn .kpi-value { color: var(--warn); }
+  .kpi.bad .kpi-value { color: var(--bad); }
+  .kpi.blue .kpi-value { color: var(--blue); }
+
+  .tools { display: flex; gap: 8px; margin: 20px 0; flex-wrap: wrap; }
+  .btn {
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 14px; cursor: pointer; font-size: 0.9rem;
+    font-family: inherit;
+  }
+  .btn:hover { border-color: var(--blue); }
+  .btn.primary { background: var(--blue); color: #051428; border-color: var(--blue); font-weight: 600; }
+  .btn.danger { color: var(--bad); }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+  table th, table td {
+    padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+  }
+  table th { color: var(--muted); font-weight: 500; font-size: 0.82rem; text-transform: uppercase; }
+  table td:first-child, table th:first-child { text-align: left; }
+  tr.good td { color: var(--good); }
+  tr.warn td { color: var(--warn); }
+  tr.bad td { color: var(--bad); }
+
+  .verdict {
+    margin: 14px 0 4px; padding: 12px 14px; border-radius: 8px;
+    font-size: 0.95rem; line-height: 1.45;
+  }
+  .verdict.good { background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.3); color: var(--good); }
+  .verdict.warn { background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.3); color: var(--warn); }
+  .verdict.bad { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); color: var(--bad); }
+
+  details { margin-top: 8px; }
+  details summary {
+    cursor: pointer; color: var(--muted); font-size: 0.85rem;
+    padding: 6px 0; user-select: none;
+  }
+  details summary:hover { color: var(--blue); }
+  details[open] summary { color: var(--blue); }
+
+  footer {
+    margin-top: 30px; padding-top: 16px; border-top: 1px solid var(--border);
+    color: var(--muted); font-size: 0.82rem; text-align: center;
+  }
+  footer a { color: var(--blue); text-decoration: none; }
+  .pill {
+    display: inline-block; font-size: 0.7rem; padding: 2px 7px; border-radius: 4px;
+    background: var(--panel-2); color: var(--muted); margin-left: 6px;
+  }
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--panel-2); border: 1px solid var(--blue); color: var(--text);
+    padding: 10px 14px; border-radius: 8px; font-size: 0.88rem;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+    z-index: 1000;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>🏠 RentPL Calc <span class="badge">PL</span></h1>
+<p class="subtitle">Kalkulator opłacalności mieszkania na wynajem w Polsce — wszystkie koszty, podatki (ryczałt 8.5%/12.5%), kredyt, yield, ROE, cashflow.</p>
+
+<div class="tools">
+  <button class="btn primary" id="btn-example">📋 Załaduj przykład (Warszawa, 2-pok., 65 m²)</button>
+  <button class="btn" id="btn-share">🔗 Udostępnij (link)</button>
+  <button class="btn" id="btn-export">💾 Eksport JSON</button>
+  <button class="btn" id="btn-import">📥 Import JSON</button>
+  <input type="file" id="file-import" accept="application/json" style="display:none" />
+  <button class="btn danger" id="btn-reset">🗑️ Reset</button>
+</div>
+
+<div class="grid">
+
+  <!-- ETAP 1: ZAKUP -->
+  <div class="panel">
+    <h2><span class="step">1</span> Zakup nieruchomości</h2>
+
+    <div class="row">
+      <label>Cena nieruchomości
+        <span class="hint">cena ofertowa / wynegocjowana</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="price" value="750000" step="1000"><span class="unit">zł</span></div>
+    </div>
+
+    <div class="row">
+      <label>Powierzchnia
+        <span class="hint">do liczenia ceny za m²</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="area" value="55" step="0.5"><span class="unit">m²</span></div>
+    </div>
+
+    <div class="row">
+      <label>Rynek
+        <span class="hint">wtórny → PCC 2%; pierwotny → VAT już w cenie</span>
+      </label>
+      <div class="input-wrap">
+        <select id="market">
+          <option value="secondary" selected>Wtórny (PCC 2%)</option>
+          <option value="primary">Pierwotny (deweloper, bez PCC)</option>
+        </select>
+      </div>
+    </div>
+
+    <h3>Koszty transakcyjne</h3>
+
+    <div class="row">
+      <label>PCC <span class="pill" id="pcc-pill">auto</span>
+        <span class="hint">2% od ceny dla rynku wtórnego (kupujący)</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="pcc" value="0" step="100" readonly><span class="unit">zł</span></div>
+    </div>
+
+    <div class="row">
+      <label>Taksa notarialna + VAT <span class="pill" id="not-pill">auto</span>
+        <span class="hint">wg rozporządzenia + 23% VAT (zwykle ~50/50 z deweloperem)</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="notary-auto" value="0" step="50" readonly><span class="unit">zł</span></div>
+    </div>
+
+    <div class="row">
+      <label>Wpis do księgi wieczystej
+        <span class="hint">200 zł własność + 200 zł hipoteka (jeśli kredyt)</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="kw" value="400" step="50"><span class="unit">zł</span></div>
+    </div>
+
+    <div class="row">
+      <label>Pośrednik
+        <span class="hint">prowizja agencji w % ceny (brutto, z VAT)</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="agent-pct" value="0" step="0.1"><span class="unit">%</span></div>
+    </div>
+
+    <div class="row">
+      <label>Inne (wypisy, zaświadczenia, prawnik)
+      </label>
+      <div class="input-wrap"><input type="number" id="other-tx" value="500" step="100"><span class="unit">zł</span></div>
+    </div>
+
+    <h3>Wykończenie i wyposażenie</h3>
+
+    <div class="row">
+      <label>Remont / wykończenie
+        <span class="hint">zł/m² × powierzchnia (orientacyjnie 1500–3500 zł/m²)</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="refurb-per-m2" value="2500" step="100"><span class="unit">zł/m²</span></div>
+    </div>
+
+    <div class="row">
+      <label>Meble + AGD (ryczałt)
+      </label>
+      <div class="input-wrap"><input type="number" id="furniture" value="35000" step="500"><span class="unit">zł</span></div>
+    </div>
+
+    <div class="result-row" style="margin-top:14px;">
+      <span class="lbl">Cena za m²</span>
+      <span class="val" id="r-price-m2">—</span>
+    </div>
+    <div class="result-row big">
+      <span class="lbl">💰 Total Investment Cost (TIC)</span>
+      <span class="val" id="r-tic">—</span>
+    </div>
+  </div>
+
+  <!-- KREDYT -->
+  <div class="panel">
+    <h2><span class="step">2</span> Kredyt hipoteczny</h2>
+
+    <div class="row">
+      <label>Korzystasz z kredytu?
+      </label>
+      <div class="input-wrap">
+        <select id="use-mortgage">
+          <option value="yes" selected>Tak</option>
+          <option value="no">Nie (gotówka)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>LTV (% ceny)
+        <span class="hint">finansowanie banku, max zwykle 80% pod wynajem</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="ltv" value="70" step="1" min="0" max="90"><span class="unit">%</span></div>
+    </div>
+
+    <div class="row">
+      <label>Oprocentowanie (rocznie)
+        <span class="hint">WIBOR/WIRON 3M + marża; aktualnie ~7.0–7.8%</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="rate" value="7.5" step="0.1"><span class="unit">%</span></div>
+    </div>
+
+    <div class="row">
+      <label>Okres kredytu
+      </label>
+      <div class="input-wrap"><input type="number" id="years" value="25" step="1" min="5" max="35"><span class="unit">lat</span></div>
+    </div>
+
+    <div class="row">
+      <label>Typ raty
+      </label>
+      <div class="input-wrap">
+        <select id="installment">
+          <option value="annuity" selected>Równe (annuitetowe)</option>
+          <option value="decreasing">Malejące</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>Prowizja banku
+        <span class="hint">% kwoty kredytu, jednorazowo</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="bank-fee-pct" value="2" step="0.1"><span class="unit">%</span></div>
+    </div>
+
+    <div class="row">
+      <label>Ubezpieczenie pomostowe (do wpisu hipoteki)
+        <span class="hint">zwykle +1.0–1.5 p.p. przez 1–3 m-ce; tu kwota całkowita szacunkowa</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="bridge-ins" value="2500" step="100"><span class="unit">zł</span></div>
+    </div>
+
+    <div class="row">
+      <label>Ubezpieczenie nieruchomości (cesja)
+      </label>
+      <div class="input-wrap"><input type="number" id="property-ins-y" value="600" step="50"><span class="unit">zł/r</span></div>
+    </div>
+
+    <div class="result-row">
+      <span class="lbl">Kwota kredytu</span>
+      <span class="val" id="r-loan">—</span>
+    </div>
+    <div class="result-row">
+      <span class="lbl">Rata miesięczna (1. miesiąc)</span>
+      <span class="val" id="r-installment">—</span>
+    </div>
+    <div class="result-row">
+      <span class="lbl">Prowizja banku (jednorazowo)</span>
+      <span class="val" id="r-bank-fee">—</span>
+    </div>
+    <div class="result-row big">
+      <span class="lbl">💵 Wkład własny (cash needed)</span>
+      <span class="val" id="r-cash">—</span>
+    </div>
+  </div>
+
+  <!-- ETAP 3: PRZYCHODY I KOSZTY OPERACYJNE -->
+  <div class="panel">
+    <h2><span class="step">3</span> Wynajem — przychody i koszty</h2>
+
+    <h3>Przychód</h3>
+    <div class="row">
+      <label>Czynsz najmu (najemcy → Tobie)
+        <span class="hint">netto, bez czynszu administracyjnego i mediów</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="rent" value="3500" step="50"><span class="unit">zł/m</span></div>
+    </div>
+
+    <div class="row">
+      <label>Pustostany
+        <span class="hint">% miesięcy bez najemcy / rok (typowo 4–8%)</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="voids-pct" value="5" step="0.5"><span class="unit">%</span></div>
+    </div>
+
+    <h3>Koszty operacyjne (właściciel)</h3>
+
+    <div class="row">
+      <label>Czynsz administracyjny (wspólnota/spółdzielnia)
+        <span class="hint">odliczalne od podstawy ryczałtu, jeśli płacone przez właściciela</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="hoa" value="650" step="10"><span class="unit">zł/m</span></div>
+    </div>
+
+    <div class="row">
+      <label>Fundusz remontowy
+        <span class="hint">zwykle 10–20% czynszu administracyjnego</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="repair-fund" value="100" step="10"><span class="unit">zł/m</span></div>
+    </div>
+
+    <div class="row">
+      <label>Zarządca / Property Manager
+        <span class="hint">% czynszu, typowo 8–12% przy wynajmie długoterminowym</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="pm-pct" value="0" step="0.5"><span class="unit">%</span></div>
+    </div>
+
+    <div class="row">
+      <label>Bieżące utrzymanie / drobne naprawy
+        <span class="hint">% czynszu, rezerwa na zużycie</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="maint-pct" value="3" step="0.5"><span class="unit">%</span></div>
+    </div>
+
+    <div class="row">
+      <label>Podatek od nieruchomości (gminny)
+        <span class="hint">~1.19 zł/m² lokal mieszk., 33.10 zł/m² jeśli na działalność (2026)</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="property-tax-y" value="100" step="10"><span class="unit">zł/r</span></div>
+    </div>
+
+    <div class="row">
+      <label>Inne koszty miesięczne
+        <span class="hint">księgowość, ogłoszenia, internet itp.</span>
+      </label>
+      <div class="input-wrap"><input type="number" id="other-op" value="0" step="10"><span class="unit">zł/m</span></div>
+    </div>
+
+    <h3>Podatek dochodowy z najmu</h3>
+    <div class="row">
+      <label>Forma opodatkowania
+        <span class="hint">prywatny najem 2026: tylko ryczałt (8.5%/12.5% &gt; 100k zł/r)</span>
+      </label>
+      <div class="input-wrap">
+        <select id="tax-mode">
+          <option value="ryczalt" selected>Ryczałt 8.5% / 12.5%</option>
+          <option value="none">Bez podatku (np. JDG na zasadach ogólnych — uprość ręcznie)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <label>Czynsz adm. odliczalny od podstawy?
+        <span class="hint">jeśli najemca przelewa kwotę na czynsz adm. — nie wlicza się do przychodu</span>
+      </label>
+      <div class="input-wrap">
+        <select id="hoa-deductible">
+          <option value="yes" selected>Tak (właściciel płaci, najemca refunduje)</option>
+          <option value="no">Nie</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- WYNIKI -->
+  <div class="panel results-panel">
+    <h2 style="color: var(--accent);"><span class="step" style="background: var(--accent); color: #052e16;">★</span> Wyniki</h2>
+
+    <div class="result-row">
+      <span class="lbl">Przychód roczny (efektywny, po pustostanach)</span>
+      <span class="val" id="r-revenue">—</span>
+    </div>
+    <div class="result-row">
+      <span class="lbl">Koszty operacyjne roczne (bez kredytu i podatku)</span>
+      <span class="val" id="r-opex">—</span>
+    </div>
+    <div class="result-row">
+      <span class="lbl">NOI — Net Operating Income (rocznie)</span>
+      <span class="val" id="r-noi">—</span>
+    </div>
+    <div class="result-row">
+      <span class="lbl">Obsługa kredytu (rocznie)</span>
+      <span class="val" id="r-debt">—</span>
+    </div>
+    <div class="result-row">
+      <span class="lbl">Podatek dochodowy (ryczałt, rocznie)</span>
+      <span class="val" id="r-tax">—</span>
+    </div>
+    <div class="result-row big">
+      <span class="lbl">📈 Cashflow miesięczny (po wszystkim)</span>
+      <span class="val" id="r-cf-m">—</span>
+    </div>
+    <div class="result-row big">
+      <span class="lbl">📈 Cashflow roczny (po wszystkim)</span>
+      <span class="val" id="r-cf-y">—</span>
+    </div>
+
+    <div class="kpi-grid kpi-grid-5">
+      <div class="kpi blue">
+        <div class="kpi-label">Yield brutto</div>
+        <div class="kpi-value" id="k-yield-gross">—</div>
+      </div>
+      <div class="kpi blue">
+        <div class="kpi-label">Yield netto</div>
+        <div class="kpi-value" id="k-yield-net">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Cap rate (NOI/TIC)</div>
+        <div class="kpi-value" id="k-cap">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Cash-on-Cash / ROE</div>
+        <div class="kpi-value" id="k-coc">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Payback (lat)</div>
+        <div class="kpi-value" id="k-payback">—</div>
+      </div>
+    </div>
+
+    <div class="verdict" id="verdict" style="display:none;"></div>
+
+    <details>
+      <summary>📊 Wrażliwość — scenariusze stóp procentowych (CF roczny)</summary>
+      <table id="rate-table">
+        <thead><tr><th>Stopa</th><th>Rata m-c</th><th>CF m-c</th><th>CF rok</th><th>ROE</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </details>
+
+    <details>
+      <summary>📊 Wrażliwość — scenariusze pustostanów</summary>
+      <table id="voids-table">
+        <thead><tr><th>Pustostany</th><th>Przychód rok</th><th>CF m-c</th><th>CF rok</th><th>ROE</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </details>
+
+    <details>
+      <summary>🧮 Jak to liczę? (wzory)</summary>
+      <div style="font-size: 0.85rem; color: var(--muted); margin-top: 8px; line-height:1.6;">
+        <p><strong>TIC</strong> = Cena + PCC + Notariusz + KW + Pośrednik + Inne + Remont + Meble<br>
+        <strong>Kredyt</strong> = LTV% × Cena<br>
+        <strong>Wkład własny</strong> = TIC − Kredyt + Prowizja banku + Ubezp. pomostowe<br>
+        <strong>Rata annuitetowa</strong> = K × i / (1 − (1+i)^−n), gdzie i = stopa/12, n = lata×12<br>
+        <strong>Przychód efektywny</strong> = Czynsz × 12 × (1 − pustostany%)<br>
+        <strong>OPEX</strong> = (czynsz adm. + fundusz rem. + inne) × 12 + zarządca% × przych. + utrzym.% × przych. + podatek nier. + ubezp. nier.<br>
+        <strong>NOI</strong> = Przychód − OPEX<br>
+        <strong>Podstawa ryczałtu</strong> = Przychód (− czynsz adm. jeśli refundowany)<br>
+        <strong>Ryczałt</strong> = 8.5% do 100k zł rocznie, 12.5% powyżej<br>
+        <strong>CF</strong> = NOI − rata × 12 − ryczałt<br>
+        <strong>Yield brutto</strong> = (Czynsz × 12) / Cena<br>
+        <strong>Yield netto</strong> = NOI / TIC<br>
+        <strong>ROE/CoC</strong> = CF roczny / Wkład własny</p>
+      </div>
+    </details>
+  </div>
+
+</div>
+
+<footer>
+  <p>RentPL Calc · MIT · <a href="https://github.com/MrPawelCz/rent-pl-calc" target="_blank">GitHub</a> · Stawki podatkowe i opłaty wg stanu na 2026 r. · Kalkulator pomocniczy — nie stanowi porady prawnej/podatkowej.</p>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+</div>
+
+<script>
+// =================== CONFIG ===================
+const STORAGE_KEY = 'rentpl-calc-v1';
+
+// Taksa notarialna — rozporządzenie Min. Sprawiedliwości (2026, stan obowiązujący)
+// Maksymalne stawki, w praktyce notariusze stosują pełne stawki dla cen > 60k.
+function notaryFee(price) {
+  let f;
+  if (price <= 3000) f = 100;
+  else if (price <= 10000) f = 100 + 0.03 * (price - 3000);
+  else if (price <= 30000) f = 310 + 0.02 * (price - 10000);
+  else if (price <= 60000) f = 710 + 0.01 * (price - 30000);
+  else if (price <= 1000000) f = 1010 + 0.004 * (price - 60000);
+  else if (price <= 2000000) f = 4770 + 0.002 * (price - 1000000);
+  else f = 6770 + 0.0025 * (price - 2000000);
+  // limit 10000 zł, ale dla cen > ~3.3M nie obowiązuje — dla naszych celów cap 10k
+  if (f > 10000) f = 10000;
+  // Notariusz dolicza wypisy ~6 zł/strona × ~10 stron × kilka kompletów ≈ 300 zł
+  // Doliczamy 23% VAT
+  return Math.round((f * 1.23 + 300) / 10) * 10;
+}
+
+// =================== STATE ===================
+const $ = id => document.getElementById(id);
+
+const FIELDS = [
+  'price','area','market','agent-pct','kw','other-tx',
+  'refurb-per-m2','furniture',
+  'use-mortgage','ltv','rate','years','installment','bank-fee-pct','bridge-ins','property-ins-y',
+  'rent','voids-pct','hoa','repair-fund','pm-pct','maint-pct','property-tax-y','other-op',
+  'tax-mode','hoa-deductible'
+];
+
+const EXAMPLE = {
+  'price': 750000, 'area': 55, 'market': 'secondary',
+  'agent-pct': 2, 'kw': 400, 'other-tx': 500,
+  'refurb-per-m2': 2500, 'furniture': 35000,
+  'use-mortgage': 'yes', 'ltv': 70, 'rate': 7.5, 'years': 25,
+  'installment': 'annuity', 'bank-fee-pct': 2, 'bridge-ins': 2500, 'property-ins-y': 600,
+  'rent': 3500, 'voids-pct': 5,
+  'hoa': 650, 'repair-fund': 100, 'pm-pct': 0, 'maint-pct': 3,
+  'property-tax-y': 100, 'other-op': 0,
+  'tax-mode': 'ryczalt', 'hoa-deductible': 'yes'
+};
+
+const DEFAULTS = {
+  'price': 0, 'area': 50, 'market': 'secondary',
+  'agent-pct': 0, 'kw': 400, 'other-tx': 500,
+  'refurb-per-m2': 0, 'furniture': 0,
+  'use-mortgage': 'no', 'ltv': 70, 'rate': 7.5, 'years': 25,
+  'installment': 'annuity', 'bank-fee-pct': 0, 'bridge-ins': 0, 'property-ins-y': 0,
+  'rent': 0, 'voids-pct': 5,
+  'hoa': 0, 'repair-fund': 0, 'pm-pct': 0, 'maint-pct': 0,
+  'property-tax-y': 0, 'other-op': 0,
+  'tax-mode': 'ryczalt', 'hoa-deductible': 'yes'
+};
+
+// =================== HELPERS ===================
+const fmt = n => (n||0).toLocaleString('pl-PL', {maximumFractionDigits: 0}) + ' zł';
+const fmtPct = n => (n||0).toFixed(2) + '%';
+const fmtNum = n => (n||0).toLocaleString('pl-PL', {maximumFractionDigits: 1});
+
+function getVal(id) {
+  const el = $(id);
+  if (!el) return 0;
+  if (el.tagName === 'SELECT') return el.value;
+  return parseFloat(el.value) || 0;
+}
+function setVal(id, v) {
+  const el = $(id);
+  if (!el) return;
+  el.value = v;
+}
+
+function showToast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+// Annuity payment
+function annuity(P, annualRate, years) {
+  if (P <= 0) return 0;
+  if (annualRate === 0) return P / (years * 12);
+  const i = annualRate / 100 / 12;
+  const n = years * 12;
+  return P * i / (1 - Math.pow(1 + i, -n));
+}
+
+// First decreasing installment = capital/n + capital * i (highest payment)
+function decreasingFirst(P, annualRate, years) {
+  if (P <= 0) return 0;
+  const i = annualRate / 100 / 12;
+  const n = years * 12;
+  return P / n + P * i;
+}
+
+function avgInstallment(P, annualRate, years, type) {
+  if (P <= 0) return 0;
+  if (type === 'annuity') return annuity(P, annualRate, years);
+  // średnia rata maleją cej = (pierwsza + ostatnia) / 2; ostatnia ≈ P/n + (P/n)*i
+  const i = annualRate / 100 / 12;
+  const n = years * 12;
+  const first = P / n + P * i;
+  const last = P / n + (P / n) * i;
+  return (first + last) / 2;
+}
+
+// =================== CALC ===================
+function calc(overrides = {}) {
+  const v = id => overrides[id] !== undefined ? overrides[id] : getVal(id);
+
+  const price = v('price');
+  const area = v('area');
+  const market = v('market');
+  const agentPct = v('agent-pct');
+  const kw = v('kw');
+  const otherTx = v('other-tx');
+  const refurbPerM2 = v('refurb-per-m2');
+  const furniture = v('furniture');
+
+  const useMortgage = v('use-mortgage') === 'yes';
+  const ltv = useMortgage ? v('ltv') : 0;
+  const rate = v('rate');
+  const years = v('years');
+  const inst = v('installment');
+  const bankFeePct = useMortgage ? v('bank-fee-pct') : 0;
+  const bridgeIns = useMortgage ? v('bridge-ins') : 0;
+  const propIns = v('property-ins-y');
+
+  const rent = v('rent');
+  const voids = v('voids-pct');
+  const hoa = v('hoa');
+  const repairFund = v('repair-fund');
+  const pmPct = v('pm-pct');
+  const maintPct = v('maint-pct');
+  const propTaxY = v('property-tax-y');
+  const otherOp = v('other-op');
+
+  const taxMode = v('tax-mode');
+  const hoaDeductible = v('hoa-deductible') === 'yes';
+
+  // ----- Acquisition -----
+  const pcc = market === 'secondary' ? price * 0.02 : 0;
+  const notary = price > 0 ? notaryFee(price) : 0;
+  const agentFee = price * (agentPct / 100);
+  const refurb = refurbPerM2 * area;
+  const tic = price + pcc + notary + kw + agentFee + otherTx + refurb + furniture;
+
+  // ----- Mortgage -----
+  const loan = price * (ltv / 100);
+  const installment1 = inst === 'annuity'
+    ? annuity(loan, rate, years)
+    : decreasingFirst(loan, rate, years);
+  const installmentAvg = avgInstallment(loan, rate, years, inst);
+  const bankFee = loan * (bankFeePct / 100);
+  const cashNeeded = tic - loan + bankFee + bridgeIns;
+
+  // ----- Operations -----
+  const grossRevenueY = rent * 12;
+  const effectiveRevenueY = grossRevenueY * (1 - voids / 100);
+  const pmFeeY = effectiveRevenueY * (pmPct / 100);
+  const maintY = effectiveRevenueY * (maintPct / 100);
+  const hoaY = hoa * 12;
+  const repairFundY = repairFund * 12;
+  const otherOpY = otherOp * 12;
+
+  const opex = pmFeeY + maintY + hoaY + repairFundY + otherOpY + propTaxY + propIns;
+  const noi = effectiveRevenueY - opex;
+
+  const debtServiceY = installmentAvg * 12;
+
+  // ----- Tax (ryczałt) -----
+  // Podstawa = przychód efektywny (− czynsz adm. jeśli refundowany)
+  let taxBase = effectiveRevenueY;
+  if (hoaDeductible) taxBase = Math.max(0, taxBase - hoaY);
+  let tax = 0;
+  if (taxMode === 'ryczalt') {
+    const threshold = 100000;
+    if (taxBase <= threshold) tax = taxBase * 0.085;
+    else tax = threshold * 0.085 + (taxBase - threshold) * 0.125;
+  }
+
+  // ----- Cashflow -----
+  const cfY = noi - debtServiceY - tax;
+  const cfM = cfY / 12;
+
+  // ----- KPI -----
+  const yieldGross = price > 0 ? (grossRevenueY / price) * 100 : 0;
+  const yieldNet = tic > 0 ? (noi / tic) * 100 : 0;
+  const capRate = tic > 0 ? (noi / tic) * 100 : 0;
+  const coc = cashNeeded > 0 ? (cfY / cashNeeded) * 100 : 0;
+  const payback = cfY > 0 ? cashNeeded / cfY : Infinity;
+
+  return {
+    price, area, market, pcc, notary, agentFee, kw, otherTx, refurb, furniture, tic,
+    loan, installment1, installmentAvg, bankFee, bridgeIns, cashNeeded,
+    grossRevenueY, effectiveRevenueY, pmFeeY, maintY, hoaY, repairFundY, propTaxY, propIns, otherOpY,
+    opex, noi, debtServiceY, taxBase, tax, cfY, cfM,
+    yieldGross, yieldNet, capRate, coc, payback
+  };
+}
+
+// =================== RENDER ===================
+function render() {
+  const r = calc();
+
+  // Acquisition
+  $('pcc').value = Math.round(r.pcc);
+  $('notary-auto').value = Math.round(r.notary);
+  $('r-price-m2').textContent = r.area > 0 ? fmt(r.price / r.area) + '/m²' : '—';
+  $('r-tic').textContent = fmt(r.tic);
+
+  // Mortgage
+  $('r-loan').textContent = fmt(r.loan);
+  $('r-installment').textContent = fmt(r.installment1) + '/m';
+  $('r-bank-fee').textContent = fmt(r.bankFee);
+  $('r-cash').textContent = fmt(r.cashNeeded);
+
+  // Results
+  $('r-revenue').textContent = fmt(r.effectiveRevenueY);
+  $('r-opex').textContent = fmt(r.opex);
+  $('r-noi').textContent = fmt(r.noi);
+  $('r-debt').textContent = fmt(r.debtServiceY);
+  $('r-tax').textContent = fmt(r.tax);
+
+  $('r-cf-m').textContent = fmt(r.cfM);
+  $('r-cf-y').textContent = fmt(r.cfY);
+
+  // KPI
+  $('k-yield-gross').textContent = fmtPct(r.yieldGross);
+  $('k-yield-net').textContent = fmtPct(r.yieldNet);
+  $('k-cap').textContent = fmtPct(r.capRate);
+  $('k-coc').textContent = fmtPct(r.coc);
+  $('k-payback').textContent = isFinite(r.payback) ? fmtNum(r.payback) + ' lat' : '∞';
+
+  // Color the CF rows
+  const cfMRow = $('r-cf-m').closest('.result-row');
+  const cfYRow = $('r-cf-y').closest('.result-row');
+  [cfMRow, cfYRow].forEach(row => {
+    row.classList.remove('good','bad','warn');
+    if (r.cfY > 0) row.classList.add('good');
+    else if (r.cfY < 0) row.classList.add('bad');
+  });
+
+  // KPI colors
+  setKpiColor('k-yield-gross', r.yieldGross, 5, 6.5);
+  setKpiColor('k-yield-net', r.yieldNet, 4, 5.5);
+  setKpiColor('k-cap', r.capRate, 4, 5.5);
+  setKpiColor('k-coc', r.coc, 5, 8);
+
+  // Verdict
+  renderVerdict(r);
+
+  // Sensitivity tables
+  renderRateTable();
+  renderVoidsTable();
+
+  // Persist
+  saveState();
+}
+
+function setKpiColor(id, val, warn, good) {
+  const el = $(id).closest('.kpi');
+  el.classList.remove('good','warn','bad','blue');
+  if (val >= good) el.classList.add('good');
+  else if (val >= warn) el.classList.add('warn');
+  else el.classList.add('bad');
+}
+
+function renderVerdict(r) {
+  const v = $('verdict');
+  if (r.price <= 0 || r.rent === undefined || getVal('rent') <= 0) {
+    v.style.display = 'none';
+    return;
+  }
+  v.style.display = 'block';
+  let cls = 'good', txt = '';
+  if (r.cfY < -2400) {
+    cls = 'bad';
+    txt = `🚨 <strong>Inwestycja dokłada</strong> ${fmt(Math.abs(r.cfM))}/m. Przy obecnych założeniach kredyt zjada cały przychód. Sprawdź: czy czynsz jest realny? czy LTV nie za wysokie? czy oprocentowanie spadnie?`;
+  } else if (r.cfY < 0) {
+    cls = 'bad';
+    txt = `⚠️ <strong>Lekko ujemny cashflow</strong> (${fmt(r.cfM)}/m). Liczysz na wzrost wartości i spadek stóp — to spekulacja, nie inwestycja przepływowa.`;
+  } else if (r.coc < 3) {
+    cls = 'warn';
+    txt = `🤔 <strong>Niski zwrot z kapitału</strong> (CoC ${fmtPct(r.coc)}). Obligacje skarbowe lub lokata dają podobnie bez ryzyka i pracy. Czy liczysz na aprecjację?`;
+  } else if (r.coc < 6) {
+    cls = 'warn';
+    txt = `👌 <strong>Przyzwoity wynik</strong> (CoC ${fmtPct(r.coc)}, yield brutto ${fmtPct(r.yieldGross)}). Standardowy poziom dla rynku PL — bez fajerwerków, ale działa.`;
+  } else {
+    cls = 'good';
+    txt = `✅ <strong>Dobra inwestycja</strong> (CoC ${fmtPct(r.coc)}, yield brutto ${fmtPct(r.yieldGross)}, CF ${fmt(r.cfM)}/m). Powyżej średniej rynkowej. Zweryfikuj czy czynsz najmu i pustostany są realne.`;
+  }
+  v.className = 'verdict ' + cls;
+  v.innerHTML = txt;
+}
+
+function renderRateTable() {
+  const tbody = $('rate-table').querySelector('tbody');
+  tbody.innerHTML = '';
+  const rates = [4, 5, 6, 7, 7.5, 8, 9, 10];
+  rates.forEach(rate => {
+    const r = calc({ rate });
+    const tr = document.createElement('tr');
+    if (r.cfY > 6000) tr.className = 'good';
+    else if (r.cfY < 0) tr.className = 'bad';
+    else tr.className = 'warn';
+    tr.innerHTML = `
+      <td>${rate}%</td>
+      <td>${fmt(r.installment1)}</td>
+      <td>${fmt(r.cfM)}</td>
+      <td>${fmt(r.cfY)}</td>
+      <td>${fmtPct(r.coc)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function renderVoidsTable() {
+  const tbody = $('voids-table').querySelector('tbody');
+  tbody.innerHTML = '';
+  const voids = [0, 4, 8, 12, 16, 20];
+  voids.forEach(v => {
+    const r = calc({ 'voids-pct': v });
+    const tr = document.createElement('tr');
+    if (r.cfY > 6000) tr.className = 'good';
+    else if (r.cfY < 0) tr.className = 'bad';
+    else tr.className = 'warn';
+    tr.innerHTML = `
+      <td>${v}%</td>
+      <td>${fmt(r.effectiveRevenueY)}</td>
+      <td>${fmt(r.cfM)}</td>
+      <td>${fmt(r.cfY)}</td>
+      <td>${fmtPct(r.coc)}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// =================== STATE / IMPORT / EXPORT ===================
+function getState() {
+  const s = {};
+  FIELDS.forEach(id => { s[id] = getVal(id); });
+  return s;
+}
+function setState(s) {
+  FIELDS.forEach(id => {
+    if (s[id] !== undefined) setVal(id, s[id]);
+  });
+  render();
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getState())); } catch(e) {}
+}
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (s) setState(s);
+  } catch(e) {}
+}
+
+// Share via URL fragment
+function shareLink() {
+  const json = JSON.stringify(getState());
+  const b64 = btoa(unescape(encodeURIComponent(json)));
+  const url = location.origin + location.pathname + '#d=' + b64;
+  navigator.clipboard.writeText(url).then(() => showToast('Link skopiowany do schowka ✓'));
+}
+function loadFromHash() {
+  const m = location.hash.match(/d=([^&]+)/);
+  if (!m) return false;
+  try {
+    const json = decodeURIComponent(escape(atob(m[1])));
+    const s = JSON.parse(json);
+    setState(s);
+    return true;
+  } catch(e) { return false; }
+}
+
+// =================== INIT ===================
+function bind() {
+  FIELDS.forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener('input', render);
+    el.addEventListener('change', render);
+  });
+
+  $('btn-example').addEventListener('click', () => { setState(EXAMPLE); showToast('Przykład załadowany ✓'); });
+  $('btn-reset').addEventListener('click', () => {
+    if (confirm('Wyczyścić wszystkie dane?')) {
+      setState(DEFAULTS);
+      showToast('Wyczyszczono');
+    }
+  });
+  $('btn-share').addEventListener('click', shareLink);
+  $('btn-export').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(getState(), null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'rentpl-calc.json';
+    a.click();
+  });
+  $('btn-import').addEventListener('click', () => $('file-import').click());
+  $('file-import').addEventListener('change', async e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const text = await f.text();
+      setState(JSON.parse(text));
+      showToast('Zaimportowano ✓');
+    } catch(err) { alert('Błąd importu: ' + err.message); }
+  });
+}
+
+bind();
+
+// Order: hash > localStorage > example
+if (!loadFromHash()) {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) loadState();
+  else setState(EXAMPLE);
+} else {
+  // make sure rendered after hash load
+  render();
+}
+render();
+
+</script>
+
+</body>
+</html>
